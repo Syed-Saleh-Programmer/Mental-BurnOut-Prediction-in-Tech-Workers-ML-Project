@@ -9,6 +9,12 @@
     "width": 390,
     "height": 844
   },
+  "landing": {
+    "captured_at": "2026-12-06T19:59:29.5017052Z",
+    "route": "/",
+    "viewport": { "width": 1440, "height": 900 },
+    "full_page": true
+  },
   "hr": {
     "source": "Explicit built-in demo: first 5,000 rows of the supplied research CSV",
     "row_count": 5000,

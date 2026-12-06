@@ -19,6 +19,7 @@ from backend.service import DATA_FILE, ROOT, ProjectService
 from backend.paths import FRONTEND_DIR, RESOURCE_PATHS
 from backend.self_assessment import router as self_assessment_router
 from backend.hr import router as hr_router, TemporaryStore
+from backend.workplace import router as workplace_router
 
 logger = logging.getLogger('workwell')
 
@@ -56,6 +57,7 @@ def configure_cors(application: FastAPI):
 configure_cors(app)
 app.include_router(self_assessment_router)
 app.include_router(hr_router)
+app.include_router(workplace_router)
 
 
 @app.middleware('http')
@@ -220,6 +222,8 @@ if (FRONTEND_DIR / 'dist' / 'assets').exists():
 @app.get('/hr/{ui_path:path}', include_in_schema=False)
 @app.get('/individual', include_in_schema=False)
 @app.get('/individual/{ui_path:path}', include_in_schema=False)
+@app.get('/research', include_in_schema=False)
+@app.get('/application', include_in_schema=False)
 def frontend():
     path = FRONTEND_DIR / 'dist' / 'index.html'
     if not path.exists():

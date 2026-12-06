@@ -6,7 +6,7 @@ Workwell turns a mental workload and turnover research project into two web expe
 
 **Two workspaces · CSV and Excel analysis · Interactive charts · Original model inference · CBI self-assessment**
 
-![Workwell landing page with Individual and HR Dashboard choices](doc/screenshots/landing.png)
+![Workwell homepage with research and application perspectives](doc/screenshots/landing.png)
 
 > **Understanding the outputs:** the saved machine learning model estimates **self-reported job-change intention**. The individual check-in measures **current work-related exhaustion using the CBI**. What-if targets compare chosen inputs and leave the measured score unchanged. These outputs do not establish actual departure, a clinical diagnosis, or future burnout probability.
 
@@ -29,7 +29,7 @@ Workwell turns a mental workload and turnover research project into two web expe
 
 ## Product overview
 
-The first screen lets users choose the experience that fits their role. Each workspace has its own layout, navigation, and state.
+The homepage offers a research lab for comparing models and an application perspective for workplace support. The application also links to the existing HR and personal workspaces, which have their own layout, navigation, and state.
 
 | | HR Dashboard | Individual |
 | --- | --- | --- |
@@ -136,10 +136,12 @@ The model is pinned to **scikit-learn 1.6.1**. Python 3.14 is outside this proje
 From the project directory:
 
 ```powershell
-.\start.ps1
+npm --prefix frontend ci
+npm --prefix frontend run build
+py -3.12 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -c backend/requirements-lock.txt
+.\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-
-Alternatively, double-click [start.cmd](start.cmd). The script creates `backend/.venv` if needed, installs backend dependencies, installs frontend packages when absent, builds the UI, and starts FastAPI.
 
 | Service | URL |
 | --- | --- |
@@ -147,18 +149,7 @@ Alternatively, double-click [start.cmd](start.cmd). The script creates `backend/
 | Interactive API documentation | http://127.0.0.1:8000/docs |
 | Health check | http://127.0.0.1:8000/api/health |
 
-Keep the terminal open; press **Ctrl+C** to stop. Useful options:
-
-```powershell
-# Choose a compatible Python executable
-.\start.ps1 -Python 'C:\Path\To\Python312\python.exe'
-
-# Reuse an existing production build
-.\start.ps1 -SkipBuild
-
-# Serve on another port
-.\start.ps1 -Port 8001
-```
+Keep the terminal open. Press **Ctrl+C** to stop.
 
 ### Development: frontend and backend separately
 
@@ -184,16 +175,16 @@ npm --prefix frontend run dev -- --port 5173 --strictPort
 
 Open **http://127.0.0.1:5173**. Vite proxies `/api` and `/resources` to FastAPI on port 8000. The frontend needs no API keys or external font service. For combined serving, run `npm --prefix frontend run build` before starting FastAPI so it can mount `frontend/dist/assets`.
 
-On macOS/Linux, create the environment with `python3 -m venv backend/.venv` and substitute `backend/.venv/bin/python` for `backend\.venv\Scripts\python.exe`. The Windows startup scripts are platform-specific.
+On macOS/Linux, create the environment with `python3 -m venv backend/.venv` and substitute `backend/.venv/bin/python` for `backend\.venv\Scripts\python.exe`.
 
-### Optional container
+### Docker Compose
 
 ```sh
-docker build -t workwell .
-docker run --rm -p 127.0.0.1:8000:8000 workwell
+docker compose up --build --wait
+python backend/scripts/verify_lab13.py
 ```
 
-The [Dockerfile](Dockerfile) builds the frontend with Node.js 22 and serves it with Python 3.12. Container execution has not been verified in this workspace.
+Open [Workwell](http://127.0.0.1:5173). The frontend image uses React/Vite and Nginx. The backend image runs FastAPI and loads the supplied data, model, and research examples. Use `docker compose down` to stop both services. See the [Lab 13 runbook](doc/LAB13.md) for setup, verification, and GitHub Actions.
 
 ## GitHub Pages hosting
 
@@ -208,6 +199,25 @@ See [GitHub Pages setup](doc/GITHUB_PAGES.md) for the one-time settings, backend
 The frontend uses GitHub Pages' default address, **`https://OWNER.github.io/REPOSITORY/`**. No custom domain or DNS configuration is needed. Leave **Custom domain** empty in repository Pages settings; see the [default URL instructions](doc/GITHUB_PAGES.md#use-the-default-github-pages-url).
 
 ## Using the application
+
+### Choose a perspective
+
+- **Research perspective** (`/research`) compares the 29 saved research bundles on four preloaded test profiles. Switch outcomes and models, inspect individual inputs, download a model comparison as CSV, or open the study findings for the paired factor comparisons and interaction checks.
+- **Application perspective** (`/application`) shows group-level burnout and intention estimates from the preferred research models and comparisons with the follow-up variants. It also links to the existing HR workspace and personal check-in. Select a preloaded team sample to review the results and prepare workplace support suggestions.
+
+The application serves model outputs generated from the verified bundles and held-out synthetic records. Factor views show the recorded estimate and results from setting one input to training-derived values. Team guidance uses aggregate model predictions, factor comparisons, and study findings.
+
+### Connect Groq for the support plan
+
+Set `GROQ_API_KEY` in the FastAPI process environment before starting the backend. Keep the key on the server. The application supports `openai/gpt-oss-20b` and `openai/gpt-oss-120b` through Groq. Clicking **Get support ideas** sends aggregate findings from the selected synthetic demo sample. HR uploads, personal check-ins, and row-level data stay outside that request. If Groq is unavailable or the key is absent, the application can display study-based suggestions and identifies their source.
+
+The preloaded outputs ship in `data/demo/workplace_research.json`, which the FastAPI runtime can serve using its existing dependencies. To refresh the outputs after a research run, use that run’s Python environment:
+
+```powershell
+.\.venv-research\Scripts\python.exe -m backend.scripts.export_workplace_demo --data data/datasets/mental_health_burnout_tech_2026.csv --run data/research-runs/novelty-full
+```
+
+Restart FastAPI after regenerating the outputs or changing the provider key.
 
 ### Analyze a workforce file
 
@@ -408,7 +418,7 @@ flowchart TD
 | Inference | scikit-learn 1.6.1, SciPy, Joblib |
 | Temporary state | Bounded in-process store; opaque browser session reference |
 | Testing | pytest API tests and Playwright with Chrome |
-| Packaging | npm lockfile, Python requirements, optional Dockerfile |
+| Packaging | npm lockfile, Python requirements, two Docker images and Docker Compose |
 
 The production build and API share one origin. Vite uses a development proxy. Original research data stays separate from uploads; individual answers stay separate from both. See [workspace architecture](doc/WORKSPACES.md) for state, routes, and lifecycle details.
 
@@ -440,15 +450,14 @@ data/
   notebooks/               Original research notebook
   fixtures/                Excel import test data
 doc/
-  Research Novelty.md       Proposed research extension
+  LAB13.md                 Docker, GitHub Actions, and lab verification
   research/                Original research PDFs
   media/                   Original explainer video
   screenshots/             README captures and provenance
   source-analysis/         Extracted paper text and artifact metadata
-.github/workflows/         GitHub Pages automation
+.github/workflows/         GitHub Pages and Docker build verification
 README.md                  Project overview and entry point
-start.ps1 / start.cmd      Shared Windows startup
-Dockerfile                 Combined frontend/backend container
+compose.yaml               Separate frontend and backend services
 ```
 
 Dependencies are declared in [package.json](frontend/package.json), [package-lock.json](frontend/package-lock.json), [requirements.txt](backend/requirements.txt), and [requirements-lock.txt](backend/requirements-lock.txt). Test/inspection tools are in [requirements-dev.txt](backend/requirements-dev.txt). The original notebook has additional training dependencies and Colab-specific cells; normal startup does not execute it.
@@ -553,7 +562,11 @@ Keep these files in their linked `data/` and `doc/` locations. Backend paths are
 
 | Document | Contents |
 | --- | --- |
-| [Research novelty proposal](doc/Research%20Novelty.md) | Proposed explanatory and prevention-oriented research extension |
+| [Research novelty proposal](Research%20Novelty.md) | Individual factors, relationships, interactions, protective conditions, and preventive proposals |
+| [New research workflow](doc/research/novelty/README.md) | Reproducible training, explanation, and evidence-linked recommendation commands |
+| [New Colab notebook](data/notebooks/Workplace_Support_Novelty_Colab.ipynb) | Standalone CPU notebook with embedded research code and resumable experiments |
+| [New manuscript draft](doc/research/novelty/MANUSCRIPT_DRAFT.md) | Full draft with measured results, including the manager-support and job-satisfaction follow-up |
+| [Research validation](doc/research/novelty/VALIDATION.md) | Completed experiment, prediction round trips, provenance checks, and testing record |
 | [Project analysis](doc/PROJECT_ANALYSIS.md) | Inventory, findings, notebook contract, discrepancies, limitations |
 | [Data dictionary](doc/DATA_DICTIONARY.md) | All 36 columns with observed ranges/categories |
 | [Workspace architecture](doc/WORKSPACES.md) | Routes, upload lifecycle, retention |

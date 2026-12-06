@@ -19,11 +19,13 @@ test('landing offers two workspaces without loading employee or HR data', async 
   page.on('request', request => { if (request.url().includes('/api/')) requests.push(request.url()); });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Better work starts/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Burnout and intention to leave', exact: true })).toBeVisible();
   await expect(page.locator('.role-choices > a')).toHaveCount(2);
   await page.screenshot({ path: 'test-results/screenshots/landing-desktop.png', fullPage: true });
   expect(requests).toEqual([]);
-  await page.getByRole('link', { name: /HR Dashboard/ }).click();
+  await page.getByRole('link', { name: /Application perspective/ }).click();
+  await expect(page.getByRole('heading', { name: 'Workplace support' })).toBeVisible();
+  await page.getByRole('link', { name: /HR workspace/ }).click();
   await expect(page.getByRole('heading', { name: 'Bring your workforce into focus.' })).toBeVisible();
   await expect(page.locator('.hr-kpi')).toHaveCount(0);
   await expect(page.locator('.hr-app')).toHaveAttribute('data-theme', 'hr');
@@ -123,7 +125,7 @@ test('individual workspace does not request HR data and switching returns to cho
 test('mobile and large layouts stay within the viewport', async ({ page }) => {
   for (const width of [320, 390, 1280, 1920]) {
     await page.setViewportSize({ width, height: 960 });
-    for (const route of ['/', '/hr', '/hr/import', '/individual']) {
+    for (const route of ['/', '/research', '/application', '/hr', '/hr/import', '/individual']) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('.loading-state')).toHaveCount(0);

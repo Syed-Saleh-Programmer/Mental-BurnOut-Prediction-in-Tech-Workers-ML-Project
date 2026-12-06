@@ -26,7 +26,8 @@ try {
   await page.goto('/');
   await expect(page.locator('.role-choices > a')).toHaveCount(2);
   await capture('landing');
-  await page.getByRole('link', { name: /HR Dashboard/ }).click();
+  await page.getByRole('link', { name: /Application perspective/ }).click();
+  await page.getByRole('link', { name: /HR workspace/ }).click();
   const demo = page.waitForResponse(r => r.url().endsWith('/api/hr/demo') && r.request().method() === 'POST', { timeout: 60000 });
   await page.getByRole('button', { name: 'Explore demo data' }).click();
   const metadata = await (await demo).json();

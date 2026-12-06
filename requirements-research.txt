@@ -1,0 +1,15 @@
+# Isolated research environment; the application requirements are unchanged.
+# Save pip freeze with each experiment to record the exact resolved versions.
+numpy>=2.0,<3
+pandas>=2.2,<3
+scipy>=1.13,<2
+scikit-learn>=1.6,<1.10
+catboost>=1.2.8,<2
+interpret-core>=0.7,<0.8
+shap>=0.48,<0.51
+matplotlib>=3.9,<4
+seaborn>=0.13,<0.14
+joblib>=1.4,<2
+threadpoolctl>=3.5,<4
+pytest>=8,<10
+nbformat>=5.10,<6

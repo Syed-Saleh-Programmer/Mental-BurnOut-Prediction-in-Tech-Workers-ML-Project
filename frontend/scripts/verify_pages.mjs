@@ -29,7 +29,14 @@ page.on('request', request => { if (new URL(request.url()).pathname.startsWith('
 try {
   await page.goto(`http://127.0.0.1:4173${prefix}`);
   await expect(page.locator('.role-choices > a')).toHaveCount(2);
-  await page.getByRole('link', { name: /HR Dashboard/ }).click();
+  await page.getByRole('link', { name: /Research perspective/ }).click();
+  await expect(page).toHaveURL(/\/workwell\/#\/research$/);
+  await expect(page.getByRole('heading', { name: 'Research lab' })).toBeVisible();
+  if (backend) await expect(page.getByLabel('Example', { exact: true })).toBeVisible();
+  else await expect(page.getByRole('alert')).toContainText('analysis service is not connected');
+  await page.getByRole('link', { name: 'Application', exact: true }).click();
+  await expect(page).toHaveURL(/\/workwell\/#\/application$/);
+  await page.getByRole('link', { name: /HR workspace/ }).click();
   await expect(page).toHaveURL(/\/workwell\/#\/hr$/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Bring your workforce into focus.' })).toBeVisible();
