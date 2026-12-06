@@ -1,0 +1,43 @@
+GitHub Actions Lab 13 evidence
+Run: https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/actions/runs/47696852105
+Commit: 6ec600fa9de3011da5e861b9b1d9324f2bc061ad
+Runner: GitHub-hosted Ubuntu (ubuntu-latest)
+Result: success
+Compose config, both image builds, container startup, HTTP smoke checks and Compose teardown succeeded.
+
+The following output comes from the smoke-test step, with timestamps removed.
+
+NAME                        IMAGE                     COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+workwell-lab13-backend-1    workwell-lab13-backend    "python -m uvicorn b…"   backend    13 seconds ago   Up 11 seconds (healthy)   127.0.0.1:8000->8000/tcp
+workwell-lab13-frontend-1   workwell-lab13-frontend   "/docker-entrypoint.…"   frontend   12 seconds ago   Up 5 seconds (healthy)    127.0.0.1:5173->8080/tcp
+{
+  "frontend": "http://127.0.0.1:5173",
+  "backend": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ready",
+    "model_loaded": true,
+    "model_name": "HistGradientBoosting",
+    "dataset_rows": 100000
+  },
+  "routes": [
+    "/",
+    "/research",
+    "/application"
+  ],
+  "models_available": 29,
+  "example": {
+    "model": "intention_catboost_full",
+    "sample": "typical",
+    "estimate": 0.40978746,
+    "factor_count": 28
+  },
+  "sample_group": {
+    "id": "all",
+    "n": 240,
+    "factor_count": 7
+  },
+  "recommendations": {
+    "source": "study",
+    "actions": 3
+  }
+}

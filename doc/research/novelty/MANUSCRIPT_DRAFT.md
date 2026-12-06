@@ -1,6 +1,6 @@
 # Explaining Employee Burnout and Turnover Intention to Guide Workplace Support
 
-**Status:** Draft research article with completed benchmark experiments. Real-world measurement, stakeholder feasibility, and intervention effectiveness require further validation.
+**Research manuscript draft · December 2026**
 
 ## Abstract
 
@@ -137,7 +137,7 @@ The audit confirmed 100,000 unique IDs, no missing cells or duplicated full rows
 
 At its independently selected threshold 0.2602, logistic F1 was 0.5402 (95% CI 0.5343–0.5461), precision 0.4114, and recall 0.7861. At 0.5, F1 was 0.3063 and recall 0.2150. The selected threshold classified 61.14% positive despite 32.0% observed intention prevalence. Classification shares are model decisions, not departure rates. Figure 1 shows the closely grouped PR curves and calibrated probability ranges.
 
-![Held-out precision recall and calibration curves](../../../data/research-runs/novelty-full/analysis/classification_curves.png)
+![Held-out precision recall and calibration curves](figures/classification_curves.png)
 
 **Figure 1.** Final-test precision–recall curves and calibration diagrams after separate probability calibration. The dashed PR reference is observed intention prevalence; the calibration diagonal denotes equality of predicted and observed proportions. Curves do not establish real-world calibration.
 
@@ -175,7 +175,7 @@ Burnout profiles increased with stress, PHQ-9, GAD-7, and working hours and decr
 
 Burnout top-five Jaccard agreement was 1.0 across all three folds for CatBoost and EBM. CatBoost full-rank correlations were 0.804–0.887. Logistic intention rankings were less stable: Jaccard 0.250–0.667 and rank correlation −0.051 to 0.336. Lower-ranked intention findings therefore warrant particular caution. Native CatBoost SHAP reconstructed burnout predictions with maximum error 1.42 × 10⁻¹⁴ and showed similar dominant measurement groups (Figure 2).
 
-![Native CatBoost burnout feature contributions](../../../data/research-runs/novelty-full/analysis/burnout__full__catboost__shap.png)
+![Native CatBoost burnout feature contributions](figures/burnout__full__catboost__shap.png)
 
 **Figure 2.** Mean absolute native SHAP contributions on the source burnout-score scale for 1,000 held-out records. Magnitude is not direction or causation. SHAP attribution and permutation loss measure different quantities, so their ordering need not coincide.
 
@@ -185,7 +185,7 @@ For burnout, CatBoost's requested contrasts were +0.001921 for hours/sleep, −0
 
 The intention EBM selected its additive configuration: CV AP 0.476847 versus 0.476729 with five interactions. Preferred logistic contrasts were zero to floating-point precision, consistent with its additive log-odds form. CatBoost intention contrasts were approximately zero, −0.003056, and +0.008132 for the three pairs; nonzero findings were not consistently reproduced across folds. These results provide little basis for a strong buffering claim. Observed joint-bin means remain descriptive, separately exported associations.
 
-![Requested factor interaction contrasts](../../../data/research-runs/novelty-full/analysis/requested_pair_model_interactions.png)
+![Requested factor interaction contrasts](figures/requested_pair_model_interactions.png)
 
 **Figure 3.** Four-point contrasts at training lower/upper quartiles for full and supplementary models. Burnout panels use score units; intention panels use base-model log-odds. Small or zero contrasts are reported rather than replaced with presumed protective interactions. They do not establish causal moderation.
 
@@ -248,6 +248,10 @@ Including job satisfaction improved intention AP in both families with burnout r
 | Job satisfaction | Intention | Logistic regression | AP | 0.482112 | 0.463539 | +0.018573 | +0.012895 to +0.023480 |
 | Job satisfaction | Intention | CatBoost | AP | 0.480564 | 0.461155 | +0.019409 | +0.013369 to +0.024805 |
 
+![Paired estimates and uncertainty for the manager support and job satisfaction comparisons](figures/factor_followup.png)
+
+**Figure 4.** Changes from adding each factor to an otherwise comparable model. Points represent paired test-set differences. Horizontal lines show 95% bootstrap intervals and the vertical reference marks zero. For burnout, lower mean absolute error (MAE) is better. For intention to leave, higher average precision (AP) is better. Panels B and C share an AP axis. Panel A uses burnout-score units.
+
 Values are rounded independently. The [follow-up report](../../../data/research-runs/novelty-full/factor-extension/RESULTS.md), [metric intervals](../../../data/research-runs/novelty-full/factor-extension/factor_intervals.csv), and [factor profiles](../../../data/research-runs/novelty-full/factor-extension/factor_profiles.csv) give the full results.
 
 ## 5 Discussion
@@ -267,6 +271,16 @@ The resulting preventive proposals follow the source study's extension toward su
 Synthetic provenance and the unverified generator limit real-world inference. Cross-sectional data lack temporal order and action outcomes. Symptom overlap and help-seeking responses may shape prediction without representing independent mechanisms. Marginal profiles can create unsupported combinations, and quartile contrasts summarize selected model behavior rather than all interactions. The exploratory protective rule has no validated practical-effect threshold; small positive importance can pass it. Fold checks use subsamples, and bootstrap intervals condition on fitted models. The manager-support and satisfaction follow-up reused the test partition after the initial findings informed factor selection. It therefore requires independent confirmation. The source burnout scale is not independently established here as a validated instrument, intention is not departure, and demographic exclusion does not guarantee fairness.
 
 This study implemented an explainable framework connecting individual factors, relationships, interactions, potentially protective conditions, and preventive recommendations. Job satisfaction improved prediction of intention to leave beyond burnout in two model families, while manager support contributed a small improvement for burnout. The resulting workplace proposals carry mixed evidence. Validating prevention requires real-world measurement, employee participation, and observed outcomes after an appropriate evaluation design.
+
+## 7 Reproducibility and deployment
+
+The research source includes the training and analysis code, a Colab notebook, pinned research dependencies, and dataset and partition checks. The saved benchmark verification checked 23 main and supplementary model bundles, 30 selected cross-validation bundles, and four SHAP additivity checks. The follow-up results use the same 20,000 held-out records. Research models were fitted offline. The demonstration delivers their saved estimates and factor profiles for preloaded samples. A separate saved HistGradientBoosting pipeline supports the existing individual prediction and data analysis features.
+
+Workwell uses a React interface built by Vite and served by Nginx, with a separate FastAPI service. Docker Compose builds both images and connects them on an internal network. The browser connects to the frontend, and Nginx forwards API and resource requests to FastAPI. The research workspace compares model estimates and evidence. The application workspace uses aggregate sample-group results to present study-based support ideas. An optional server-side Groq integration drafts suggestions from an allowlisted summary of those results. Suggestions remain proposals for review, and the application checks establish software behavior only.
+
+The native run on Windows loaded all 100,000 synthetic records, surfaced 29 research model variants, and returned a CatBoost intention estimate and a group of 240 preloaded records through the frontend proxy. The built-in recommendation path returned three study-based suggestions without a provider credential. The verification comprised 16 browser tests, 77 backend tests, and 52 research tests. Docker Compose configuration validation also passed locally using the standalone CLI. The workstation ran Windows 11 build 22000, which is below Docker Desktop’s supported Windows build.
+
+The [Lab 13 branch](https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/tree/codex/lab-13) contains the deployment files and source. On the [verified GitHub Actions run](https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/actions/runs/47696852105), the Linux runner built both images, started both containers under Compose, and checked the frontend routes and requests through the Nginx proxy. The containers reported healthy and the sample API response matched the native run, including the 0.4098 CatBoost estimate. The [Lab 13 runbook](https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/blob/codex/lab-13/doc/LAB13.md) records the commands, dependencies, and verification evidence.
 
 ## References
 

@@ -37,4 +37,11 @@ Use the frontend URL above while both services are up. If ports are already in u
 
 ## Evidence
 
-The native smoke test verified the model and all 100,000 dataset rows, the three frontend routes, FastAPI responses through the Vite proxy, an example from the 29 available research model variants, a preloaded group with 240 records, and three built-in support ideas. Docker Desktop requires a newer Windows build than the local 21H2 build 22000. The separate-image build and Compose run are built into the Linux GitHub Actions workflow, whose run summary records the container and HTTP results.
+| Check | Result |
+| --- | --- |
+| Native Windows run | The React frontend reached FastAPI through its Vite proxy. The model loaded all 100,000 dataset rows. The smoke test confirmed three frontend routes, 29 research model variants, a preloaded group of 240 records, and three study-based support ideas. |
+| Local tests | 16 browser tests, 77 backend tests and 52 research tests passed. The Vite production build also passed. |
+| Compose on Windows | Configuration passed with the standalone Compose CLI. Docker Desktop requires a newer build than this workstation’s Windows 11 build 22000, so image execution was verified on Linux. |
+| Compose in CI | Both images built, both containers reported healthy, the same frontend-to-API smoke test passed, and the workflow removed both containers. |
+
+The work is on the [Lab 13 branch](https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/tree/codex/lab-13). The [GitHub Actions run summary](https://github.com/Syed-Saleh-Programmer/Mental-BurnOut-Prediction-in-Tech-Workers-ML-Project/actions/runs/47696852105) and [captured CI output](lab13/github-actions.txt) record the verified container status and API response. Native browser captures and the HTTP smoke output are in the local `output/lab13/` folder.
