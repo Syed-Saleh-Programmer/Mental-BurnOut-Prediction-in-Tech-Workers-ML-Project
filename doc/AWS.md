@@ -2,7 +2,14 @@
 
 This path uses GitHub Actions to test both containers and AWS Elastic Beanstalk to build them on one EC2 instance. You only need Git push access, a browser and an AWS account with permission to create the environment. Docker, the AWS CLI and AWS keys on your laptop are unnecessary.
 
-**Use the synthetic demo data only.** This app has no sign-in. A single-instance web environment can accept public HTTP traffic by default. Keep the demo restricted to trusted users, leave the optional provider key unset, and add HTTPS and access controls before using sensitive information. AWS resources can incur charges.
+**Use the synthetic demo data only.** This app has no sign-in. A single-instance web environment can accept public HTTP traffic by default. Keep the demo restricted to trusted users, leave the optional provider key unset, and add HTTPS and access controls before using sensitive information.
+
+## AWS Free plan setup
+
+1. If you are new to AWS, open [Sign up for AWS](https://signin.aws.amazon.com/signup?request_type=builderId). Use your email or an existing login. Complete email verification and enter your contact details directly on AWS. Keep passwords, verification codes and any requested payment details private. See the [AWS signup guide](https://docs.aws.amazon.com/accounts/latest/reference/sign-in-new.html).
+2. Confirm that the console shows **Free plan** and available credits. If AWS offers only a paid plan or asks you to upgrade, stop before creating resources. The [AWS Free Tier FAQ](https://aws.amazon.com/free/free-tier-faqs/) explains eligibility and identity checks.
+3. Use the Region assigned to your project. AWS lists [Elastic Beanstalk among the services included in the new Free Tier](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html). Confirm that your account allows the selected instance type and storage.
+4. Check the remaining credits and expiration date in AWS Settings. Eligible new customers start with USD 100 in credits and may earn up to USD 100 more. The [Free plan ends](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) when credits run out or six months pass, whichever happens first. Running instances, storage and networking can consume credits. Terminate the environment after the demo.
 
 ## 1. Push and download
 
@@ -20,7 +27,7 @@ The ZIP contains the application source, Dockerfiles, dependency locks, syntheti
 
 ## 2. Create the AWS environment
 
-Use the [Elastic Beanstalk console](https://console.aws.amazon.com/elasticbeanstalk/) and choose your AWS Region. The [AWS Docker Compose quickstart](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/docker-compose-quickstart.html) describes this deployment model.
+Use the [Elastic Beanstalk console](https://console.aws.amazon.com/elasticbeanstalk/) in your project's Region. The [AWS Docker Compose quickstart](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/docker-compose-quickstart.html) describes this deployment model.
 
 | Console setting | Selection |
 | --- | --- |
@@ -29,7 +36,7 @@ Use the [Elastic Beanstalk console](https://console.aws.amazon.com/elasticbeanst
 | Platform | **Docker running on 64bit Amazon Linux 2023**, recommended platform version |
 | Application code | Upload **workwell-aws.zip** and give it a unique version label such as `workwell-<short-commit>` |
 | Service access | Select or create an Elastic Beanstalk service role and EC2 instance profile for a web tier using the console prompts |
-| Capacity | One x86-64 instance. A `t3.medium` with 25 GiB of root storage is a starting point for the image builds. Check the cost in your Region before creating it |
+| Capacity | One x86-64 `t3.small` with 25 GiB of `gp3` root storage, subject to your account's [Free Tier eligibility](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html). Verify both in the console before launch |
 | Network | Allow outbound internet access for Docker, Composer, pip and npm. Restrict inbound HTTP on port 80 to trusted source IPs. Keep ports 8000 and 8080 closed |
 | Monitoring | Basic health reporting for this demo. The app has its own post-deployment health check |
 | Database and environment properties | No external database or API key required |
