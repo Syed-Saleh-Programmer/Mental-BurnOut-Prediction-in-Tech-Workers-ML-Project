@@ -1,6 +1,6 @@
 # Workwell workspaces
 
-The application implements two experiences behind a shared landing page. The role choice controls navigation, not identity or authorization. There is no account system or database.
+The application implements two experiences behind a shared landing page. The role choice controls navigation. There is no account system or authorization layer.
 
 ## Routes and state
 
@@ -17,9 +17,9 @@ The application implements two experiences behind a shared landing page. The rol
 | `/individual/results` | Current score, indicators, prompts, text download |
 | `/individual/explore` | Current versus target indicators and text download |
 
-React Router provides navigation, browser history, legacy query redirects, and deep links. FastAPI serves the SPA for both route families, while unknown API paths still return 404. Route-level lazy loading keeps HR charts out of the initial individual bundle. DM Sans fonts are self-hosted.
+React Router provides navigation, browser history, legacy query redirects, and deep links. Nginx serves the SPA in Compose and proxies API requests to PHP. Native FastAPI can also serve the compiled SPA. Unknown API paths return 404. Route-level lazy loading keeps HR charts out of the initial individual bundle. DM Sans fonts are self-hosted.
 
-`HrContext` stores only the active opaque analysis reference in session storage. Metadata is restored from FastAPI after a refresh. Filters and employee list controls are URL parameters. An expired reference produces a clear upload state, never a silent fallback to research data.
+`HrContext` stores only the active opaque analysis reference in session storage. Metadata is restored from the API after a refresh. Filters and employee list controls are URL parameters. An expired reference returns the user to the upload screen.
 
 `IndividualContext` holds answers, current results, and scenario targets in React memory. No employee answers are put in browser storage or HR analyses. Results and explorer routes require an existing result. Refresh, switching experience, and reset discard this state.
 
@@ -38,9 +38,11 @@ The explicit demo uses the first 5,000 original records and is labeled as a samp
 
 ## Temporary storage
 
-`TemporaryStore` uses opaque random references, a lock, a 30-minute sliding inactivity expiry, and a capacity of 12 combined draft/analysis entries. The least recently used entry is evicted at capacity. A background task sweeps expired entries every minute; reads also enforce expiry. Server shutdown clears memory. Expired, evicted, and cleared references return HTTP 410. Draft bytes and accepted analysis records are not written to application storage.
+Both backends use opaque random references, a 30-minute inactivity expiry renewed on reads, and a capacity of 12 combined drafts and analyses. The least recently used entry is evicted at capacity. Expired, evicted, and cleared references return HTTP 410.
 
-Run a single backend worker because state is process-local. Closing a browser tab does not immediately delete server data; expiry handles abandoned sessions. References are not authentication. This implementation is intended for a trusted local environment, served on loopback by default.
+In Docker Compose, Apache workers share a temporary SQLite store on the backend container's memory mount. It is separate from the read-only research database. HR requests and health checks remove expired entries. Container shutdown clears the mount. Native PHP outside Compose may use disk-backed temporary files. The original FastAPI backend uses a single worker with an in-process store and a background cleanup task.
+
+Closing a browser tab does not immediately delete server data. Expiry handles abandoned sessions. References do not provide authentication. Use a trusted local environment, served on loopback by default.
 
 ## Individual measurement
 
@@ -48,4 +50,4 @@ The seven original CBI work-related questions produce a current exhaustion score
 
 ## Verification
 
-API tests cover original model parity plus HR import, units, row acceptance, missing-aware analytics, employee scope, Excel worksheets, exports, limits, expiry, eviction, deep links, and scenario arithmetic. Chrome tests exercise the actual UI through FastAPI, including CSV/Excel imports, model output, downloads, reload behavior, error recovery, role isolation, and mobile layouts. See `VERIFICATION.md` for observed results.
+API tests cover original model parity plus HR import, units, row acceptance, missing-aware analytics, employee scope, Excel worksheets, exports, limits, expiry, eviction, deep links, and scenario arithmetic. Chrome tests exercise CSV/Excel imports, model output, downloads, reload behavior, error recovery, role isolation, and mobile layouts. See the [PHP guide](../backend-php/README.md) for live tests and `VERIFICATION.md` for the original observations.

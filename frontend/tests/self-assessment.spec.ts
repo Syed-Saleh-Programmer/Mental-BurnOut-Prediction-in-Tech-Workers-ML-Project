@@ -136,3 +136,33 @@ test('what-if targets compare real entries while leaving the measured CBI score 
   await expect(page).toHaveURL(/\/individual$/);
   await expect(page.locator('input:checked')).toHaveCount(0);
 });
+
+test('check-in actions fit the initial viewport without unnecessary scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/individual');
+  await expect(page.locator('.checkin-question')).toHaveCount(3);
+
+  for (let step = 0; step < 3; step += 1) {
+    const action = page.getByRole('button', { name: step < 2 ? 'Continue' : 'See my summary', exact: true });
+    await expect(action).toBeVisible();
+    await expect.poll(() => action.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      return window.scrollY === 0 && bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+    }), { message: `Step ${step + 1} action should be visible without scrolling at 1280 × 800` }).toBe(true);
+
+    if (step < 2) {
+      await answerSection(page, 2);
+      await action.click();
+      await expect(page.locator(step === 0 ? '.checkin-question' : '.checkin-factor')).toHaveCount(step === 0 ? 4 : 6);
+    }
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/individual');
+  await expect(page.locator('.checkin-question')).toHaveCount(3);
+  await expect.poll(() => page.getByRole('button', { name: 'Continue', exact: true }).evaluate(button => {
+    const bounds = button.getBoundingClientRect();
+    return window.scrollY === 0 && bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+  }), { message: 'The first mobile check-in action should be visible without scrolling at 390 × 844' }).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

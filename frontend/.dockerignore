@@ -1,0 +1,10 @@
+# Only the files required for the production Vite build and Nginx image.
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!nginx.conf
+!src
+!src/**

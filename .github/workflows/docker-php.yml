@@ -1,0 +1,75 @@
+name: PHP Docker tests and AWS bundle
+
+on:
+  push: {}
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Package the Elastic Beanstalk application
+        run: |
+          python3 deploy/aws/package.py
+          unzip -q output/workwell-aws.zip -d output/beanstalk
+          docker compose -f output/beanstalk/docker-compose.yml config --quiet
+      - name: Build PHP and frontend images and verify model parity
+        run: docker compose build
+      - name: Start PHP and Nginx and wait for health checks
+        run: docker compose up --wait --wait-timeout 120
+      - name: Check PHP dependencies and browser-facing routes
+        run: |
+          docker compose ps
+          docker compose exec -T backend php -v
+          docker compose exec -T backend php < backend-php/tests/runtime.php
+          python3 backend/scripts/verify_lab13.py
+      - name: Compare the live API with the original model and test uploads
+        run: |
+          docker build --target contracts -f backend-php/Dockerfile -t workwell-contracts .
+          docker run --rm --network host workwell-contracts --live-url=http://127.0.0.1:5173
+      - name: Test the extracted AWS bundle on port 80
+        run: |
+          docker compose down
+          docker compose -f output/beanstalk/docker-compose.yml up --build --wait --wait-timeout 120
+          bash output/beanstalk/.platform/hooks/postdeploy/01-verify.sh
+          python3 backend/scripts/verify_lab13.py --frontend http://127.0.0.1 --backend http://127.0.0.1
+          docker run --rm --network host workwell-contracts --live-url=http://127.0.0.1
+      - name: Upload the tested ZIP for manual deployment
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: output/workwell-aws.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Record the bundle checksum
+        if: github.event_name != 'pull_request'
+        run: |
+          echo '## Elastic Beanstalk source bundle' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Download workwell-aws.zip from Artifacts and upload it directly to the Docker platform on Amazon Linux 2023.' >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          sha256sum output/workwell-aws.zip >> "$GITHUB_STEP_SUMMARY"
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          docker compose logs --no-color
+          if test -f output/beanstalk/docker-compose.yml; then
+            docker compose -f output/beanstalk/docker-compose.yml logs --no-color
+          fi
+      - name: Stop the containers
+        if: always()
+        run: |
+          docker compose down
+          if test -f output/beanstalk/docker-compose.yml; then
+            docker compose -f output/beanstalk/docker-compose.yml down
+          fi

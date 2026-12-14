@@ -3,19 +3,12 @@ import io
 import pandas as pd
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
 from backend.main import app
 from backend.hr import TemporaryStore
 
 DATA = 'ID,Name,Department,Role,Stress,Burnout,Sleep,Weekly hours\na,Ana,Engineering,Developer,8,7,5,50\nb,Ben,Support,Analyst,4,3,7.5,40\nc,Cam,Engineering,Developer,,5.5,6.5,45\nd,Dee,Support,Analyst,oops,8,6,48\n'
-
-
-@pytest.fixture(scope='module')
-def client():
-    with TestClient(app) as instance:
-        yield instance
 
 
 def upload(client, content=DATA, filename='team.csv'):

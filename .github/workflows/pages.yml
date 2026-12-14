@@ -46,7 +46,7 @@ jobs:
           node --input-type=module <<'JS'
           const value = process.env.VITE_BACKEND_URL?.trim();
           if (!value) {
-            console.log('::notice::No WORKWELL_BACKEND_URL configured. Deploying the frontend interface; live analysis requires a separately hosted FastAPI service.');
+            console.log('::notice::No WORKWELL_BACKEND_URL configured. The Pages frontend needs a separate API for live analysis.');
           } else {
             const url = new URL(value);
             if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {

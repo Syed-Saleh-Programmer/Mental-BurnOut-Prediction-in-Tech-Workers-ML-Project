@@ -2,11 +2,11 @@
 
 ### Workplace wellbeing, with perspective.
 
-Workwell turns a mental workload and turnover research project into two web experiences: a focused **HR analytics dashboard** and a personal **burnout and wellbeing check-in**. Built with Vite, React, TypeScript, and FastAPI, it serves actual dataset statistics, the supplied saved model's outputs, and an explained questionnaire score through one application.
+Workwell combines an **HR analytics dashboard** with a personal **burnout and wellbeing check-in**. The React frontend connects to a PHP 8.4 API by default in Docker Compose. The original FastAPI implementation remains available for development and model verification.
 
 **Two workspaces · CSV and Excel analysis · Interactive charts · Original model inference · CBI self-assessment**
 
-![Workwell landing page with Individual and HR Dashboard choices](doc/screenshots/landing.png)
+![Workwell homepage with research and application perspectives](doc/screenshots/landing.png)
 
 > **Understanding the outputs:** the saved machine learning model estimates **self-reported job-change intention**. The individual check-in measures **current work-related exhaustion using the CBI**. What-if targets compare chosen inputs and leave the measured score unchanged. These outputs do not establish actual departure, a clinical diagnosis, or future burnout probability.
 
@@ -29,7 +29,7 @@ Workwell turns a mental workload and turnover research project into two web expe
 
 ## Product overview
 
-The first screen lets users choose the experience that fits their role. Each workspace has its own layout, navigation, and state.
+The homepage offers a research lab for comparing models and an application perspective for workplace support. The application also links to the existing HR and personal workspaces, which have their own layout, navigation, and state.
 
 | | HR Dashboard | Individual |
 | --- | --- | --- |
@@ -122,7 +122,24 @@ The script uses installed Google Chrome and defaults to `http://127.0.0.1:5173`.
 
 ## Quick start
 
-### Requirements
+### GitHub to AWS without local Docker
+
+Push the branch and open **PHP Docker tests and AWS bundle** in GitHub Actions. A successful push run provides `workwell-aws.zip` for manual upload to AWS Elastic Beanstalk. Follow the [AWS deployment guide](doc/AWS.md) for the console settings, health checks, access restrictions and cleanup.
+
+### Docker Compose
+
+With Docker Engine and Compose v2 running, use the repository root as the build context.
+
+```sh
+docker compose up --build --wait
+docker compose ps
+```
+
+Open [Workwell](http://127.0.0.1:5173), [API documentation](http://127.0.0.1:8000/docs), or [health](http://127.0.0.1:8000/api/health). Docker installs the PHP, Composer, Python build, and frontend dependencies. The running backend uses PHP and Apache. The image build converts the trusted scikit-learn model and checks PHP predictions against its outputs. No model training or API key is required.
+
+Use `docker compose down` to stop both services and discard temporary uploads. See the [PHP backend guide](backend-php/README.md) for configuration, the API-only image, CI checks, and the FastAPI override.
+
+### Requirements for native FastAPI development
 
 - **Node.js 22.12+** and npm; Node.js 24 is also suitable.
 - **Python 3.10–3.13**, with **3.12 recommended** for the supplied model environment.
@@ -136,10 +153,12 @@ The model is pinned to **scikit-learn 1.6.1**. Python 3.14 is outside this proje
 From the project directory:
 
 ```powershell
-.\start.ps1
+npm --prefix frontend ci
+npm --prefix frontend run build
+py -3.12 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -c backend/requirements-lock.txt
+.\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-
-Alternatively, double-click [start.cmd](start.cmd). The script creates `backend/.venv` if needed, installs backend dependencies, installs frontend packages when absent, builds the UI, and starts FastAPI.
 
 | Service | URL |
 | --- | --- |
@@ -147,18 +166,7 @@ Alternatively, double-click [start.cmd](start.cmd). The script creates `backend/
 | Interactive API documentation | http://127.0.0.1:8000/docs |
 | Health check | http://127.0.0.1:8000/api/health |
 
-Keep the terminal open; press **Ctrl+C** to stop. Useful options:
-
-```powershell
-# Choose a compatible Python executable
-.\start.ps1 -Python 'C:\Path\To\Python312\python.exe'
-
-# Reuse an existing production build
-.\start.ps1 -SkipBuild
-
-# Serve on another port
-.\start.ps1 -Port 8001
-```
+Keep the terminal open. Press **Ctrl+C** to stop.
 
 ### Development: frontend and backend separately
 
@@ -184,16 +192,7 @@ npm --prefix frontend run dev -- --port 5173 --strictPort
 
 Open **http://127.0.0.1:5173**. Vite proxies `/api` and `/resources` to FastAPI on port 8000. The frontend needs no API keys or external font service. For combined serving, run `npm --prefix frontend run build` before starting FastAPI so it can mount `frontend/dist/assets`.
 
-On macOS/Linux, create the environment with `python3 -m venv backend/.venv` and substitute `backend/.venv/bin/python` for `backend\.venv\Scripts\python.exe`. The Windows startup scripts are platform-specific.
-
-### Optional container
-
-```sh
-docker build -t workwell .
-docker run --rm -p 127.0.0.1:8000:8000 workwell
-```
-
-The [Dockerfile](Dockerfile) builds the frontend with Node.js 22 and serves it with Python 3.12. Container execution has not been verified in this workspace.
+On macOS/Linux, create the environment with `python3 -m venv backend/.venv` and substitute `backend/.venv/bin/python` for `backend\.venv\Scripts\python.exe`.
 
 ## GitHub Pages hosting
 
@@ -201,13 +200,32 @@ The [Pages workflow](.github/workflows/pages.yml) runs on **every push** and sup
 
 Pages builds use the correct repository asset path and hash routes such as `/#/hr`, so navigation and refreshes work on a static host. Local development and combined FastAPI serving retain clean routes.
 
-**GitHub Pages hosts the frontend only.** There is no public backend URL configured yet. Live HR analysis, individual assessment results, predictions, and research downloads require a separately hosted FastAPI service. When it is available, add the public HTTPS URL as the repository Actions variable **`WORKWELL_BACKEND_URL`** and set **`WORKWELL_ALLOWED_ORIGINS`** on that backend to the Pages origin. Rebuild after changing the frontend URL.
+**GitHub Pages hosts the frontend only.** There is no public backend URL configured yet. Live HR analysis, individual assessment results, predictions, and research downloads require a separately hosted API. When it is available, add the public HTTPS URL as the repository Actions variable **`WORKWELL_BACKEND_URL`** and set **`WORKWELL_ALLOWED_ORIGINS`** on that backend to the Pages origin. Rebuild after changing the frontend URL.
 
 See [GitHub Pages setup](doc/GITHUB_PAGES.md) for the one-time settings, backend connection, permissions, URLs, and troubleshooting. The workflow follows the official [Vite Pages guidance](https://vite.dev/guide/static-deploy#github-pages) and [GitHub custom workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
 The frontend uses GitHub Pages' default address, **`https://OWNER.github.io/REPOSITORY/`**. No custom domain or DNS configuration is needed. Leave **Custom domain** empty in repository Pages settings; see the [default URL instructions](doc/GITHUB_PAGES.md#use-the-default-github-pages-url).
 
 ## Using the application
+
+### Choose a perspective
+
+- **Research perspective** (`/research`) compares the 29 saved research bundles on four preloaded test profiles. Switch outcomes and models, inspect individual inputs, download a model comparison as CSV, or open the study findings for the paired factor comparisons and interaction checks.
+- **Application perspective** (`/application`) shows group-level burnout and intention estimates from the preferred research models and comparisons with the follow-up variants. It also links to the existing HR workspace and personal check-in. Select a preloaded team sample to review the results and prepare workplace support suggestions.
+
+The application serves model outputs generated from the verified bundles and held-out synthetic records. Factor views show the recorded estimate and results from setting one input to training-derived values. Team guidance uses aggregate model predictions, factor comparisons, and study findings.
+
+### Connect Groq for the support plan
+
+Set `GROQ_API_KEY` in the root `.env` for Compose or the native backend process environment. Keep the key on the server. The application supports `openai/gpt-oss-20b` and `openai/gpt-oss-120b` through Groq. Clicking **Get support ideas** sends aggregate findings from the selected synthetic demo sample. HR uploads, personal check-ins, and row-level data stay outside that request. If Groq is unavailable or the key is absent, the application can display study-based suggestions and identifies their source.
+
+Both backends use the preloaded outputs in `data/demo/workplace_research.json`. To refresh them after a research run, use that run’s Python environment.
+
+```powershell
+.\.venv-research\Scripts\python.exe -m backend.scripts.export_workplace_demo --data data/datasets/mental_health_burnout_tech_2026.csv --run data/research-runs/novelty-full
+```
+
+Run `docker compose up --build --wait` after regenerating outputs or changing the provider key. For native FastAPI, restart the server.
 
 ### Analyze a workforce file
 
@@ -403,18 +421,25 @@ flowchart TD
 | Frontend | React 19, TypeScript, Vite, React Router |
 | Interface | Scoped light/dark styles, Lucide icons, self-hosted DM Sans |
 | Charts | Recharts |
-| API | FastAPI, Pydantic validation, Uvicorn |
-| Data and Excel | pandas, NumPy, openpyxl |
-| Inference | scikit-learn 1.6.1, SciPy, Joblib |
-| Temporary state | Bounded in-process store; opaque browser session reference |
+| API | PHP 8.4 and Apache by default, with FastAPI available separately |
+| Data and Excel | Read-only research SQLite database, OpenSpout for XLSX |
+| Inference | PHP evaluates exported decision trees and isotonic calibration from scikit-learn 1.6.1 |
+| Temporary state | Separate SQLite store on a Compose memory mount and an opaque browser session reference |
 | Testing | pytest API tests and Playwright with Chrome |
-| Packaging | npm lockfile, Python requirements, optional Dockerfile |
+| Packaging | Composer and npm lockfiles, Python requirements, Docker Compose |
 
 The production build and API share one origin. Vite uses a development proxy. Original research data stays separate from uploads; individual answers stay separate from both. See [workspace architecture](doc/WORKSPACES.md) for state, routes, and lifecycle details.
 
 ### Repository layout
 
 ```text
+backend-php/
+  Dockerfile               Build assets, verify PHP, run Apache
+  composer.json, composer.lock  PHP extensions and Excel dependency
+  export.py                Convert the model, dataset and shared API metadata at build time
+  public/index.php         HTTP entry point
+  src/                     Model inference, research, assessment and HR services
+  tests/                   Model parity, temporary storage and runtime checks
 backend/
   .venv/                   Local Python environment (ignored)
   requirements*.txt        Backend dependencies and verification lockfile
@@ -440,15 +465,15 @@ data/
   notebooks/               Original research notebook
   fixtures/                Excel import test data
 doc/
-  Research Novelty.md       Proposed research extension
+  LAB13.md                 Docker, GitHub Actions, and lab verification
   research/                Original research PDFs
   media/                   Original explainer video
   screenshots/             README captures and provenance
   source-analysis/         Extracted paper text and artifact metadata
-.github/workflows/         GitHub Pages automation
+.github/workflows/         GitHub Pages and Docker build verification
 README.md                  Project overview and entry point
-start.ps1 / start.cmd      Shared Windows startup
-Dockerfile                 Combined frontend/backend container
+compose.yaml               Separate frontend and backend services
+compose.python.yaml        Optional original backend override
 ```
 
 Dependencies are declared in [package.json](frontend/package.json), [package-lock.json](frontend/package-lock.json), [requirements.txt](backend/requirements.txt), and [requirements-lock.txt](backend/requirements-lock.txt). Test/inspection tools are in [requirements-dev.txt](backend/requirements-dev.txt). The original notebook has additional training dependencies and Colab-specific cells; normal startup does not execute it.
@@ -553,7 +578,11 @@ Keep these files in their linked `data/` and `doc/` locations. Backend paths are
 
 | Document | Contents |
 | --- | --- |
-| [Research novelty proposal](doc/Research%20Novelty.md) | Proposed explanatory and prevention-oriented research extension |
+| [Research novelty proposal](Research%20Novelty.md) | Individual factors, relationships, interactions, protective conditions, and preventive proposals |
+| [New research workflow](doc/research/novelty/README.md) | Reproducible training, explanation, and evidence-linked recommendation commands |
+| [New Colab notebook](data/notebooks/Workplace_Support_Novelty_Colab.ipynb) | Standalone CPU notebook with embedded research code and resumable experiments |
+| [New manuscript draft](doc/research/novelty/MANUSCRIPT_DRAFT.md) | Full draft with measured results, including the manager-support and job-satisfaction follow-up |
+| [Research validation](doc/research/novelty/VALIDATION.md) | Completed experiment, prediction round trips, provenance checks, and testing record |
 | [Project analysis](doc/PROJECT_ANALYSIS.md) | Inventory, findings, notebook contract, discrepancies, limitations |
 | [Data dictionary](doc/DATA_DICTIONARY.md) | All 36 columns with observed ranges/categories |
 | [Workspace architecture](doc/WORKSPACES.md) | Routes, upload lifecycle, retention |
@@ -569,7 +598,7 @@ Keep these files in their linked `data/` and `doc/` locations. Backend paths are
 - **Browser state:** HR session storage holds only the opaque active-analysis reference. Closing a tab does not immediately erase server memory; expiry handles abandoned analyses.
 - **Individual state:** answers, results, and targets stay in workspace memory. The local API processes them without adding them to application storage, HR data, or model training.
 - **Access:** the chooser is navigation. This local app has no authentication/authorization; opaque references are not access controls. Default servers bind to loopback.
-- **Deployment:** use one backend worker for the current in-process store. Shared/public use needs an identity/access layer, retention design, HTTPS, and model/data governance review.
+- **Deployment** — Use a single PHP container. Its Apache workers share temporary state in the container's memory mount. The FastAPI fallback uses one worker. Shared/public use needs an identity/access layer, retention design, HTTPS, and model/data governance review.
 - **Artifacts:** load the trusted supplied model only. The importer accepts CSV/XLSX data, not pickle models.
 
 No project-wide `LICENSE` file is currently supplied. Papers, dataset, video, model, code, and CBI material may have different rights and attribution requirements. CBI permission does not establish a license for the rest of the repository.
