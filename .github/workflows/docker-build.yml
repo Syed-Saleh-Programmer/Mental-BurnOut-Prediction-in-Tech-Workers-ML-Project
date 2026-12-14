@@ -1,4 +1,4 @@
-name: Lab 13 Docker build and smoke test
+name: FastAPI Docker build and smoke test
 
 on:
   push: {}
@@ -12,6 +12,8 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: compose.yaml:compose.python.yaml
     timeout-minutes: 20
     steps:
       - name: Check out project

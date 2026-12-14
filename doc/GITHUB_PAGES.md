@@ -4,7 +4,7 @@ The workflow at [pages.yml](../.github/workflows/pages.yml) runs on **every push
 
 ## What Pages hosts
 
-GitHub Pages serves the static Vite frontend. It cannot run the Python FastAPI process, hold HR analyses, load the saved model, or provide the assessment API. Those functions require a separately hosted backend.
+GitHub Pages serves the static Vite frontend. Live HR analyses, saved-model inference and assessments require a separately hosted PHP or FastAPI backend.
 
 There is currently no public backend URL configured in this project. The frontend can still deploy and open its landing/workspace interfaces. API-dependent actions explicitly report that the analysis service is not connected. No model predictions or assessment results are fabricated as a fallback.
 
@@ -40,17 +40,17 @@ Bookmarks and refreshes retain the hash route without requiring server-side SPA 
 
 Only `frontend/dist` is uploaded to Pages. The build job runs in `frontend/` and caches dependencies from `frontend/package-lock.json`. Python code, uploaded analyses, the original CSV/model, and research assets are not copied into the static artifact. Research resource links and downloads use the configured backend.
 
-## Connect FastAPI when a public URL is available
+## Connect the API when a public URL is available
 
 ### 1. Host the backend
 
-Run the existing FastAPI application on a host that supports Python and the required model/data assets. Its public URL must use **HTTPS**, and `/api/health` must return `status: ready`. The existing [Dockerfile](../Dockerfile) is an optional packaging path; this Pages workflow does not deploy a backend.
+The [PHP Dockerfile](../backend-php/Dockerfile) packages the API with its model and data assets. The [PHP guide](../backend-php/README.md) describes the memory mount and configuration. The public URL must use **HTTPS**, and `/api/health` must return `status: ready`. The Pages workflow does not deploy a backend.
 
-Use a single worker with the current in-memory analysis store. The existing authentication, data-retention, and model-suitability limits still apply; see [README](../README.md#privacy-and-deployment-boundaries).
+Keep the PHP backend in one container or use a single worker for FastAPI. Review the [access, retention, and model limitations](../README.md#privacy-and-deployment-boundaries) before public use.
 
 ### 2. Allow the Pages origin on the backend
 
-Set this environment variable **on the backend host**, then restart FastAPI:
+Set the following environment variable **on the backend host**, then recreate the backend container.
 
 ```text
 WORKWELL_ALLOWED_ORIGINS=https://YOUR_GITHUB_USERNAME.github.io
@@ -99,7 +99,7 @@ For local experimentation, copy [frontend/.env.example](../frontend/.env.example
 | Build succeeds but deploy is skipped | Only the default branch publishes; branch/tag pushes still build |
 | Deploy is rejected by the environment | Allow the default branch in the `github-pages` environment's deployment rules |
 | Default URL check reports a custom domain | Remove the Custom domain in Pages settings, including an inherited domain on the owner site if applicable, then rerun |
-| Landing works but analysis service is unavailable | Host FastAPI, set `WORKWELL_BACKEND_URL`, and rebuild |
+| Landing works but analysis service is unavailable | Host the API, set `WORKWELL_BACKEND_URL`, and rebuild |
 | Browser reports CORS errors | Set the exact Pages origin on the backend and restart it |
 | Old backend URL is still used | Repository variables are build-time inputs; rerun the workflow |
 | Blank page or asset 404s | Keep the workflow's Pages-derived `--base`; do not substitute a guessed repository name |

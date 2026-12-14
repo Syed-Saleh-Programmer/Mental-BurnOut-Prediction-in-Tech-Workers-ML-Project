@@ -44,8 +44,8 @@ def fetch_json(base, path, payload=None):
 
 def verify(frontend, backend):
     health = fetch_json(backend, "/api/health")
-    require(health["status"] == "ready" and health["model_loaded"], "FastAPI did not load the model")
-    require(health["dataset_rows"] == 100_000, "FastAPI did not load the full dataset")
+    require(health["status"] == "ready" and health["model_loaded"], "The API did not load the model")
+    require(health["dataset_rows"] == 100_000, "The API did not load the full dataset")
     require(health == fetch_json(frontend, "/api/health"), "The frontend proxy changed the health response")
 
     routes = ["/", "/research", "/application"]

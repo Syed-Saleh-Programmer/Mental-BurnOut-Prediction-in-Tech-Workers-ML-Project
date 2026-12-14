@@ -1,6 +1,6 @@
 # Lab 13 · Workwell
 
-The Lab 13 manual calls for a local frontend-to-backend request, separate Docker images, a Docker Compose run, a push to GitHub, automated builds, and evidence for the paper. This project uses **FastAPI** and **React/Vite** in place of the manual’s example frameworks, at the project owner’s request.
+The original Lab 13 run used FastAPI with React/Vite. Docker Compose now defaults to the [PHP backend](../backend-php/README.md). The table and recorded evidence below describe the original run.
 
 | Component | Lab implementation |
 | --- | --- |
@@ -23,6 +23,8 @@ Open the frontend, select **Research perspective**, choose an intention-to-leave
 
 ## Container run
 
+For PHP, use the commands below. To reproduce the original FastAPI run, replace `docker compose` in each command with `docker compose -f compose.yaml -f compose.python.yaml`. The [PHP workflow](../.github/workflows/docker-php.yml) runs separately from the original FastAPI check.
+
 Install [Docker Desktop for supported Windows versions](https://docs.docker.com/desktop/setup/install/windows-install/) or [Docker Engine with Compose v2 on Linux](https://docs.docker.com/engine/install/). Verify Docker is started using `docker version` and `docker compose version`. Stop the native terminals before reusing their ports.
 
 ```sh
@@ -35,7 +37,7 @@ docker compose down
 
 Use the frontend URL above while both services are up. If ports are already in use, copy `.env.example` to `.env`, change the published ports, and pass matching `--frontend` and `--backend` URLs to the smoke test. For optional Groq guidance, set `GROQ_API_KEY` in the local `.env` and recreate the backend. The frontend never receives this credential. Use `docker compose logs --no-color` to diagnose startup failures before stopping the containers.
 
-## Evidence
+## Original FastAPI evidence
 
 | Check | Result |
 | --- | --- |

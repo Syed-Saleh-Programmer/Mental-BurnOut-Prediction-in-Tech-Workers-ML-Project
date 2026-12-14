@@ -8,10 +8,7 @@ from backend.main import app
 from backend import workplace
 
 
-client = TestClient(app)
-
-
-def test_all_models_offer_held_out_examples_and_followup_predictor_sets():
+def test_all_models_offer_held_out_examples_and_followup_predictor_sets(client):
     catalog = client.get('/api/workplace/catalog').json()
     assert len(catalog['models']) == catalog['study']['model_n'] == 29
     assert len(catalog['samples']) == 4
@@ -30,7 +27,7 @@ def test_all_models_offer_held_out_examples_and_followup_predictor_sets():
     assert len(evidence['followup']) == 6 and evidence['interactions'] and evidence['protective']
 
 
-def test_local_guidance_uses_the_selected_team_sample(monkeypatch):
+def test_local_guidance_uses_the_selected_team_sample(client, monkeypatch):
     monkeypatch.delenv('GROQ_API_KEY', raising=False)
     cohort = client.get('/api/workplace/cohort/remote').json()
     response = client.post('/api/workplace/recommendations', json={'cohort': 'remote'})
@@ -44,6 +41,7 @@ def test_local_guidance_uses_the_selected_team_sample(monkeypatch):
 
 
 def test_groq_payload_is_server_side_and_constrained_to_aggregate_evidence(monkeypatch):
+    client = TestClient(app)
     monkeypatch.setenv('GROQ_API_KEY', 'test-workplace-key')
     payloads = []
 
